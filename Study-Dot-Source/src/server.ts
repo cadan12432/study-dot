@@ -89,7 +89,12 @@ const server = createServer(async (req, res) => {
   activeRequests += 1;
   try {
     respond(res, 200, await analyze(await readBody(req)));
-  } catch {
+  } catch (error: unknown) {
+    const status = error && typeof error === "object" && "status" in error && typeof error.status === "number"
+      ? error.status
+      : undefined;
+    // The provider may include credentials or request data in its message. Log only a numeric status.
+    console.error(status === undefined ? "Analysis failed (no provider status)." : `Analysis failed (provider HTTP ${status}).`);
     respond(res, 400, { error: "Could not analyze the image." });
   } finally {
     activeRequests -= 1;
