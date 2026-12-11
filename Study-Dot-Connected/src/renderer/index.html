@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Study Dot</title>
+    <style>
+      :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background:#0d1117; color:#e6edf3; }
+      * { box-sizing:border-box; }
+      body { margin:0; min-width:760px; }
+      main { max-width:1220px; margin:0 auto; padding:32px; }
+      h1,h2,p { margin-top:0; }
+      h1 { font-size:2rem; letter-spacing:-.03em; margin-bottom:8px; }
+      h2 { font-size:1rem; margin-bottom:14px; }
+      .lede { color:#9ca9b7; max-width:800px; line-height:1.5; }
+      .notice { margin:24px 0; padding:13px 15px; border:1px solid #d29922; border-radius:10px; background:#2b210b; color:#f2d58d; line-height:1.45; }
+      .grid { display:grid; grid-template-columns: minmax(360px, 1fr) minmax(330px, .85fr); gap:20px; align-items:start; }
+      .card { background:#161b22; border:1px solid #30363d; border-radius:12px; padding:18px; }
+      .row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+      .between { justify-content:space-between; }
+      label { display:block; font-size:.91rem; color:#c9d1d9; }
+      input[type="password"] { width:100%; margin-top:7px; padding:10px 12px; color:inherit; background:#0d1117; border:1px solid #30363d; border-radius:7px; }
+      input[type="range"] { accent-color:#58a6ff; width:100%; }
+      button { cursor:pointer; border:1px solid #388bfd; border-radius:7px; padding:9px 12px; background:#238636; color:#fff; font:inherit; font-weight:600; }
+      button:hover:not(:disabled) { filter:brightness(1.1); }
+      button.secondary { background:#21262d; border-color:#4b5563; }
+      button.danger { color:#ffb4ab; border-color:#8e2c2c; background:#2b1515; }
+      button:disabled { cursor:not-allowed; opacity:.48; }
+      .small { color:#8b949e; font-size:.83rem; line-height:1.4; }
+      .check { display:flex; align-items:flex-start; gap:9px; margin:19px 0 14px; line-height:1.4; }
+      .check input { margin-top:3px; }
+      .screens { display:grid; grid-template-columns:repeat(auto-fill, minmax(145px, 1fr)); gap:10px; min-height:58px; }
+      .screen { padding:0; overflow:hidden; text-align:left; background:#0d1117; border:1px solid #30363d; color:inherit; }
+      .screen[aria-pressed="true"] { outline:2px solid #58a6ff; border-color:#58a6ff; }
+      .screen img { width:100%; aspect-ratio:16/10; object-fit:cover; display:block; background:#010409; }
+      .screen span { display:block; padding:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:.82rem; }
+      .preview { width:100%; max-height:260px; object-fit:contain; border:1px solid #30363d; border-radius:8px; background:#010409; margin-top:12px; }
+      .hidden { display:none !important; }
+      #status { min-height:24px; margin:16px 0 0; padding:10px 12px; color:#c9d1d9; border-left:3px solid #58a6ff; background:#111827; line-height:1.4; }
+      #status.error { border-color:#f85149; color:#ffb4ab; }
+      .setting { margin-top:17px; }
+      .setting output { float:right; color:#79c0ff; font-variant-numeric:tabular-nums; }
+      #answers { padding-left:20px; margin:14px 0 0; color:#c9d1d9; }
+      #answers li { margin:5px 0; }
+      @media (max-width:900px) { .grid { grid-template-columns:1fr; } main { padding:22px; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Study Dot</h1>
+        <p class="lede">Capture a permitted practice worksheet, let Gemini locate answer coordinates, then place small black dots over answers that meet your confidence threshold.</p>
+      </header>
+
+      <p class="notice">Use only with material you are explicitly allowed to analyze. This app does not bypass screen-recording permissions or protected-capture controls, and a model result is study help—not an answer key.</p>
+
+      <div class="grid">
+        <section class="card" aria-labelledby="settings-heading">
+          <h2 id="settings-heading">1. Local settings</h2>
+          <div class="setting">
+            <label for="confidence">Minimum confidence <output id="confidence-value"></output></label>
+            <input id="confidence" type="range" min="0.5" max="1" step="0.01" />
+          </div>
+          <div class="setting">
+            <label for="dot-size">Dot diameter <output id="dot-size-value"></output></label>
+            <input id="dot-size" type="range" min="4" max="48" step="1" />
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="capture-heading">
+          <div class="row between">
+            <h2 id="capture-heading">2. Choose and capture a display</h2>
+            <button id="refresh-screens" class="secondary" type="button">Refresh displays</button>
+          </div>
+          <div id="screens" class="screens" aria-live="polite"></div>
+          <div class="row">
+            <button id="capture" type="button">Capture selected display</button>
+            <button id="analyze" class="secondary" type="button">Locate answer dots</button>
+            <button id="show-overlay" type="button">Show overlay</button>
+            <button id="hide-overlay" class="secondary" type="button">Hide overlay</button>
+          </div>
+          <img id="preview" class="preview hidden" alt="Latest captured practice page preview" />
+          <ol id="answers" class="hidden"></ol>
+        </section>
+      </div>
+
+      <p id="status" role="status">Loading available displays…</p>
+    </main>
+    <script src="./renderer.js"></script>
+  </body>
+</html>
