@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { GoogleGenAI, Type } from "@google/genai";
-import { parseAnswerDots } from "./shared/contracts";
+import { parseNormalizedAnswerDots } from "./shared/contracts";
 
 const apiKey = process.env.GEMINI_API_KEY;
 if (!apiKey) throw new Error("Set GEMINI_API_KEY in the server environment before starting.");
@@ -44,7 +44,7 @@ async function analyze(body: unknown): Promise<object> {
   const result = await ai.models.generateContent({
     model: "gemini-3.5-flash-lite",
     contents: [{ role: "user", parts: [
-      { text: `This is a permitted practice multiple-choice worksheet. Return an answer only when the question and relevant choices are visible and you can solve it confidently. For each, return pixel coordinates for a small dot immediately left of the correct option. Image size: ${size.width} by ${size.height} pixels. Omit uncertain or cropped questions.` },
+      { text: "This is a permitted practice multiple-choice worksheet. Return an answer only when the question and relevant choices are visible and you can solve it confidently. For each, return x at the left edge of the correct answer's label and y at its vertical center. Express x and y on a 0–1000 scale independently: x=0 is the left edge of the image, x=1000 is the right edge, y=0 is the top, and y=1000 is the bottom. Omit uncertain or cropped questions." },
       { inlineData: { mimeType: "image/jpeg", data: imageBase64 } }
     ] }],
     config: {
@@ -55,7 +55,9 @@ async function analyze(body: unknown): Promise<object> {
           type: Type.OBJECT,
           properties: {
             questionNumber: { type: Type.NUMBER }, optionLabel: { type: Type.STRING },
-            x: { type: Type.NUMBER }, y: { type: Type.NUMBER }, confidence: { type: Type.NUMBER }
+            x: { type: Type.NUMBER, description: "Horizontal position, normalized from 0 to 1000" },
+            y: { type: Type.NUMBER, description: "Vertical position, normalized from 0 to 1000" },
+            confidence: { type: Type.NUMBER }
           }, required: ["x", "y", "confidence"]
         } } },
         required: ["answers"]
@@ -63,7 +65,7 @@ async function analyze(body: unknown): Promise<object> {
     }
   });
   if (!result.text) throw new Error("Empty model response");
-  return { answers: parseAnswerDots(JSON.parse(result.text), size) };
+  return { answers: parseNormalizedAnswerDots(JSON.parse(result.text), size) };
 }
 
 const server = createServer(async (req, res) => {
