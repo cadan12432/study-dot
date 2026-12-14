@@ -42,7 +42,7 @@ async function analyze(body: unknown): Promise<object> {
   }
   const size = { width: imageSize.width, height: imageSize.height };
   const result = await ai.models.generateContent({
-    model: "gemini-2.5-flash",
+    model: "gemini-3.5-flash-lite",
     contents: [{ role: "user", parts: [
       { text: `This is a permitted practice multiple-choice worksheet. Return an answer only when the question and relevant choices are visible and you can solve it confidently. For each, return pixel coordinates for a small dot immediately left of the correct option. Image size: ${size.width} by ${size.height} pixels. Omit uncertain or cropped questions.` },
       { inlineData: { mimeType: "image/jpeg", data: imageBase64 } }
@@ -95,7 +95,12 @@ const server = createServer(async (req, res) => {
       : undefined;
     // The provider may include credentials or request data in its message. Log only a numeric status.
     console.error(status === undefined ? "Analysis failed (no provider status)." : `Analysis failed (provider HTTP ${status}).`);
-    respond(res, 400, { error: "Could not analyze the image." });
+    respond(res, 400, {
+      error: "Could not analyze the image.",
+      ...(status !== undefined && Number.isInteger(status) && status >= 400 && status <= 599
+        ? { providerStatus: status }
+        : {})
+    });
   } finally {
     activeRequests -= 1;
   }
