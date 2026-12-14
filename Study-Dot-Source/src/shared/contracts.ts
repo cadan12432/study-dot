@@ -97,3 +97,12 @@ export function parseAnswerDots(value: unknown, imageSize: ImageSize): AnswerDot
     return [{ x, y, confidence, questionNumber, optionLabel }];
   });
 }
+
+/** Convert the option label's left edge to a dot just to its left. */
+export function parseNormalizedAnswerDots(value: unknown, imageSize: ImageSize): AnswerDot[] {
+  return parseAnswerDots(value, { width: 1000, height: 1000 }).map((answer) => ({
+    ...answer,
+    x: Math.max(0, (answer.x / 1000) * imageSize.width - Math.max(12, Math.min(30, imageSize.width * 0.012))),
+    y: (answer.y / 1000) * imageSize.height
+  }));
+}
